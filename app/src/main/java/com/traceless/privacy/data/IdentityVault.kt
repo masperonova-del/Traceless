@@ -79,7 +79,8 @@ class IdentityVault(context: Context) {
         try {
             val cipher = Cipher.getInstance(TRANSFORMATION)
             cipher.init(Cipher.ENCRYPT_MODE, getOrCreateKey())
-            encrypted = cipher.doFinal(plain)
+            val ciphertext = cipher.doFinal(plain)
+            encrypted = ciphertext
             val iv = cipher.iv ?: throw IOException("Vecteur de chiffrement absent.")
             FileOutputStream(temp).use { stream ->
                 DataOutputStream(stream).use { out ->
@@ -87,8 +88,8 @@ class IdentityVault(context: Context) {
                     out.writeByte(VERSION)
                     out.writeByte(iv.size)
                     out.write(iv)
-                    out.writeInt(encrypted.size)
-                    out.write(encrypted)
+                    out.writeInt(ciphertext.size)
+                    out.write(ciphertext)
                     out.flush()
                     stream.fd.sync()
                 }
