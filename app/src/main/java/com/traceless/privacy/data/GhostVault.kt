@@ -69,14 +69,15 @@ class GhostVault(context: Context) {
             bytes.toByteArray()
         }
 
-        val cipher = Cipher.getInstance(TRANSFORMATION)
-        cipher.init(Cipher.ENCRYPT_MODE, getOrCreateKey())
-        val encrypted = cipher.doFinal(plain)
-        val iv = cipher.iv ?: throw IOException("Le vecteur d'initialisation est absent.")
-
         val target = File(directory, "$id$FILE_EXTENSION")
         val temporary = File(directory, ".$id.tmp")
+        var encrypted: ByteArray? = null
         try {
+            val cipher = Cipher.getInstance(TRANSFORMATION)
+            cipher.init(Cipher.ENCRYPT_MODE, getOrCreateKey())
+            encrypted = cipher.doFinal(plain)
+            val iv = cipher.iv ?: throw IOException("Le vecteur d'initialisation est absent.")
+
             FileOutputStream(temporary).use { stream ->
                 DataOutputStream(stream).use { output ->
                     output.writeInt(FILE_MAGIC)
@@ -92,12 +93,12 @@ class GhostVault(context: Context) {
             if (!temporary.renameTo(target)) {
                 throw IOException("Impossible d'enregistrer l'entrée chiffrée.")
             }
+            return EntrySummary(id, label, createdAt)
         } finally {
             if (temporary.exists()) temporary.delete()
             plain.fill(0)
+            encrypted?.fill(0)
         }
-
-        return EntrySummary(id, label, createdAt)
     }
 
     /** Returns summaries by decrypting each explicitly saved record locally. */
@@ -107,9 +108,10 @@ class GhostVault(context: Context) {
         return directory.listFiles()
             .orEmpty()
             .filter { it.isFile && it.name.endsWith(FILE_EXTENSION) }
-            .mapNotNull { file -> runCatching { readEntry(file).let {
-                EntrySummary(it.id, it.label, it.createdAt)
-            } }.getOrNull() }
+            .map { file ->
+                val entry = readEntry(file)
+                EntrySummary(entry.id, entry.label, entry.createdAt)
+            }
             .sortedByDescending { it.createdAt }
     }
 
