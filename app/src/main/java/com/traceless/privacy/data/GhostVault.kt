@@ -193,6 +193,9 @@ class GhostVault(context: Context) {
     private fun getOrCreateKey(): SecretKey {
         val keyStore = KeyStore.getInstance(ANDROID_KEYSTORE).apply { load(null) }
         (keyStore.getKey(KEY_ALIAS, null) as? SecretKey)?.let { return it }
+        if (directory.listFiles().orEmpty().any { it.isFile && it.name.endsWith(FILE_EXTENSION) }) {
+            throw IOException("Des données chiffrées existent mais leur clé est absente. Nouvelle clé refusée pour protéger les anciennes données.")
+        }
 
         val generator = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, ANDROID_KEYSTORE)
         generator.init(
