@@ -1,7 +1,34 @@
+package com.traceless.privacy.ui
 
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.DeleteOutline
+import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import com.traceless.privacy.data.GhostVault
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+
+private val GhostPanel = Color(0xFF101F32)
+private val GhostTurquoise = Color(0xFF43E0CF)
+private val GhostMuted = Color(0xFFA8B8CC)
 
 @Composable
-private fun GhostVaultScreen(modifier: Modifier) {
+fun GhostVaultScreen(modifier: Modifier = Modifier) {
     val context = LocalContext.current
     val vault = remember { GhostVault(context.applicationContext) }
     val scope = rememberCoroutineScope()
@@ -32,13 +59,13 @@ private fun GhostVaultScreen(modifier: Modifier) {
             Text("GHOST — Coffre personnel", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
             Text(
                 "Enregistre uniquement les notes que tu choisis de conserver. Les titres et contenus sont chiffrés localement.",
-                color = Muted
+                color = GhostMuted
             )
         }
         item {
-            Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(20.dp)) {
+            Card(colors = CardDefaults.cardColors(containerColor = GhostPanel), shape = RoundedCornerShape(20.dp)) {
                 Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text("Nouvelle note", color = Turquoise, fontWeight = FontWeight.Bold)
+                    Text("Nouvelle note", color = GhostTurquoise, fontWeight = FontWeight.Bold)
                     OutlinedTextField(
                         value = label,
                         onValueChange = { label = it.take(80) },
@@ -78,7 +105,7 @@ private fun GhostVaultScreen(modifier: Modifier) {
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         if (loading) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
-                        else Icon(Icons.Default.Lock, null)
+                        else Icon(Icons.Default.Lock, contentDescription = null)
                         Spacer(Modifier.width(8.dp))
                         Text(if (loading) "Chiffrement…" else "Enregistrer dans GHOST")
                     }
@@ -86,7 +113,7 @@ private fun GhostVaultScreen(modifier: Modifier) {
             }
         }
         if (notice != null) {
-            item { Text(notice ?: "", color = Turquoise, style = MaterialTheme.typography.bodySmall) }
+            item { Text(notice ?: "", color = GhostTurquoise, style = MaterialTheme.typography.bodySmall) }
         }
         if (error != null) {
             item {
@@ -98,16 +125,16 @@ private fun GhostVaultScreen(modifier: Modifier) {
         item {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("Notes enregistrées", modifier = Modifier.weight(1f), fontWeight = FontWeight.Bold)
-                Text("${entries.size}", color = Muted)
+                Text(entries.size.toString(), color = GhostMuted)
             }
         }
         if (entries.isEmpty()) {
             item {
-                Text("Le coffre est vide. Aucune donnée n'est enregistrée automatiquement.", color = Muted)
+                Text("Le coffre est vide. Aucune donnée n'est enregistrée automatiquement.", color = GhostMuted)
             }
         } else {
             items(entries, key = { it.id }) { entry ->
-                Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(16.dp)) {
+                Card(colors = CardDefaults.cardColors(containerColor = GhostPanel), shape = RoundedCornerShape(16.dp)) {
                     Row(
                         Modifier.fillMaxWidth().padding(14.dp),
                         verticalAlignment = Alignment.CenterVertically
@@ -116,7 +143,7 @@ private fun GhostVaultScreen(modifier: Modifier) {
                             Text(entry.label, fontWeight = FontWeight.SemiBold)
                             Text(
                                 SimpleDateFormat("dd/MM/yyyy à HH:mm", Locale.getDefault()).format(Date(entry.createdAt)),
-                                color = Muted,
+                                color = GhostMuted,
                                 style = MaterialTheme.typography.bodySmall
                             )
                         }
@@ -136,7 +163,7 @@ private fun GhostVaultScreen(modifier: Modifier) {
         item {
             Text(
                 "GHOST ne collecte pas les recherches, l'historique ou l'activité en arrière-plan. Les données du coffre restent locales ; la perte de la clé Android Keystore peut rendre les notes irrécupérables.",
-                color = Muted,
+                color = GhostMuted,
                 style = MaterialTheme.typography.bodySmall
             )
         }
