@@ -17,6 +17,40 @@ function isValidSummary(value) {
     && value.checks.every((item) => typeof item === "string" && item.length <= 120);
 }
 
+class PayloadTooLargeError extends Error {}
+
+async function readJsonLimited(request, maxBytes) {
+  if (!request.body) throw new Error("Missing request body");
+  const reader = request.body.getReader();
+  const chunks = [];
+  let total = 0;
+
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      total += value.byteLength;
+      if (total > maxBytes) {
+        await reader.cancel();
+        throw new PayloadTooLargeError("Payload too large");
+      }
+      chunks.push(value);
+    }
+  } finally {
+    reader.releaseLock();
+  }
+
+  const bytes = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+
+  const text = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+  return JSON.parse(text);
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
@@ -38,13 +72,19 @@ export default {
       return json({ error: "Unauthorized" }, 401);
     }
 
-    const contentLength = Number(request.headers.get("content-length") || "0");
-    if (contentLength > 8192) return json({ error: "Payload too large" }, 413);
+    const contentLengthHeader = request.headers.get("content-length");
+    const contentLength = contentLengthHeader === null ? null : Number(contentLengthHeader);
+    if (contentLength !== null && Number.isFinite(contentLength) && contentLength > 8192) {
+      return json({ error: "Payload too large" }, 413);
+    }
 
     let summary;
     try {
-      summary = await request.json();
-    } catch {
+      summary = await readJsonLimited(request, 8192);
+    } catch (error) {
+      if (error instanceof PayloadTooLargeError) {
+        return json({ error: "Payload too large" }, 413);
+      }
       return json({ error: "Invalid JSON" }, 400);
     }
 
