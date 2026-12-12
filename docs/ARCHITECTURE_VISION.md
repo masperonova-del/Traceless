@@ -91,7 +91,8 @@ TRACELESS n'est pas défini comme un outil d'audit Wi-Fi, un antivirus universel
 - La passerelle Cloudflare peut transmettre un résumé technique minimal à un fournisseur d'IA ; elle ne constitue pas encore une authentification utilisateur robuste.
 - Le jeton statique partagé du Worker ne doit pas être intégré à l'APK.
 - Le backend n'a pas encore de comptes, de base de données, de connecteurs de plateformes, de système de demandes de suppression ni de moteur d'empreinte numérique.
-- Aucun module GHOST ou LIVE avancé n'est implémenté.
+- Première fondation GHOST ajoutée sur la branche de travail : coffre local explicite, chiffrement AES-GCM et clé gérée par Android Keystore. L'interface n'est pas encore intégrée et les tests sur appareil restent à faire.
+- LIVE avancé n'est pas implémenté.
 
 ### Non vérifié
 - Déploiement réel et configuration des secrets du Worker.
