@@ -155,6 +155,9 @@ class FootprintVault(context: Context) {
     private fun getOrCreateKey(): SecretKey {
         val store = KeyStore.getInstance(KEYSTORE).apply { load(null) }
         (store.getKey(KEY_ALIAS, null) as? SecretKey)?.let { return it }
+        if (directory.listFiles().orEmpty().any { it.isFile && it.name.endsWith(EXT) }) {
+            throw IOException("Des fiches chiffrées existent mais leur clé est absente. Nouvelle clé refusée pour protéger les anciennes données.")
+        }
         val generator = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, KEYSTORE)
         generator.init(
             KeyGenParameterSpec.Builder(KEY_ALIAS,
