@@ -1,0 +1,32 @@
+name: TraceLess Worker Tests
+
+on:
+  push:
+    branches: [ main, 'feature/**' ]
+    paths:
+      - 'cloudflare-worker/**'
+      - '.github/workflows/worker.yml'
+  pull_request:
+    branches: [ main, 'feature/**' ]
+    paths:
+      - 'cloudflare-worker/**'
+      - '.github/workflows/worker.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: cloudflare-worker
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+      - name: Install Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Run Worker unit tests
+        run: npm test
