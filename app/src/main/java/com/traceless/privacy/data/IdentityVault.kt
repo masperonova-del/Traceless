@@ -136,12 +136,14 @@ class IdentityVault(context: Context) {
             input.readFully(iv)
             val size = input.readInt()
             require(size in 16..MAX_FILE_BYTES.toInt() && size == input.available()) { "Entrée tronquée." }
-            encrypted = ByteArray(size)
-            input.readFully(encrypted)
+            val ciphertext = ByteArray(size)
+            encrypted = ciphertext
+            input.readFully(ciphertext)
             val cipher = Cipher.getInstance(TRANSFORMATION)
             cipher.init(Cipher.DECRYPT_MODE, getOrCreateKey(), GCMParameterSpec(TAG_BITS, iv))
-            plain = cipher.doFinal(encrypted)
-            val data = DataInputStream(ByteArrayInputStream(plain))
+            val decrypted = cipher.doFinal(ciphertext)
+            plain = decrypted
+            val data = DataInputStream(ByteArrayInputStream(decrypted))
             val service = data.readUTF()
             val username = data.readUTF()
             val profileUrl = data.readUTF()
