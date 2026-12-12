@@ -9,6 +9,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.io.File
+import java.security.KeyStore
 
 @RunWith(AndroidJUnit4::class)
 class VaultSecurityTest {
@@ -32,6 +33,21 @@ class VaultSecurityTest {
     }
 
     @Test
+    fun ghostVault_doesNotSilentlyRecreateMissingKey() {
+        val vault = GhostVault(context)
+        assertTrue(vault.deleteAll())
+        val saved = vault.save("Key test", "private payload")
+        val store = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
+        store.deleteEntry("traceless_ghost_aes_v1")
+
+        assertTrue(runCatching { vault.read(saved.id) }.isFailure)
+        assertTrue(runCatching { vault.list() }.isFailure)
+        assertFalse(KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
+            .containsAlias("traceless_ghost_aes_v1"))
+        assertTrue(vault.deleteAll())
+    }
+
+    @Test
     fun identityVault_roundTripsEncryptedAccountAndRejectsHttpUrl() {
         val vault = IdentityVault(context)
         val marker = "identity-private-" + System.nanoTime()
@@ -48,6 +64,19 @@ class VaultSecurityTest {
     }
 
     @Test
+    fun identityVault_doesNotSilentlyRecreateMissingKey() {
+        val vault = IdentityVault(context)
+        val saved = vault.save("Key test", "public-user", "", "", "")
+        val store = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
+        store.deleteEntry("traceless.identity.v1")
+
+        assertTrue(runCatching { vault.list() }.isFailure)
+        assertFalse(KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
+            .containsAlias("traceless.identity.v1"))
+        assertTrue(vault.delete(saved.id))
+    }
+
+    @Test
     fun footprintVault_roundTripsEncryptedRecordAndRejectsUnknownStatus() {
         val vault = FootprintVault(context)
         val marker = "footprint-private-" + System.nanoTime()
@@ -61,5 +90,18 @@ class VaultSecurityTest {
         assertTrue(vault.delete(saved.id))
         assertFalse(vault.list().any { it.id == saved.id })
         assertTrue(runCatching { vault.save("Example", "Profil", "https://example.org/u", "status-inconnu", "") }.isFailure)
+    }
+
+    @Test
+    fun footprintVault_doesNotSilentlyRecreateMissingKey() {
+        val vault = FootprintVault(context)
+        val saved = vault.save("Key test", "Profil", "https://example.org/u", "À examiner", "")
+        val store = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
+        store.deleteEntry("traceless.footprint.v1")
+
+        assertTrue(runCatching { vault.list() }.isFailure)
+        assertFalse(KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
+            .containsAlias("traceless.footprint.v1"))
+        assertTrue(vault.delete(saved.id))
     }
 }
