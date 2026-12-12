@@ -42,6 +42,7 @@ class VaultSecurityTest {
 
         assertTrue(runCatching { vault.read(saved.id) }.isFailure)
         assertTrue(runCatching { vault.list() }.isFailure)
+        assertTrue(runCatching { vault.save("Should fail", "must not replace the key") }.isFailure)
         assertFalse(KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
             .containsAlias("traceless_ghost_aes_v1"))
         assertTrue(vault.deleteAll())
@@ -71,6 +72,7 @@ class VaultSecurityTest {
         store.deleteEntry("traceless.identity.v1")
 
         assertTrue(runCatching { vault.list() }.isFailure)
+        assertTrue(runCatching { vault.save("Service test", "new-user", "", "", "") }.isFailure)
         assertFalse(KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
             .containsAlias("traceless.identity.v1"))
         assertTrue(vault.delete(saved.id))
@@ -100,6 +102,7 @@ class VaultSecurityTest {
         store.deleteEntry("traceless.footprint.v1")
 
         assertTrue(runCatching { vault.list() }.isFailure)
+        assertTrue(runCatching { vault.save("Example", "Profil", "https://example.org/new", "À examiner", "") }.isFailure)
         assertFalse(KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
             .containsAlias("traceless.footprint.v1"))
         assertTrue(vault.delete(saved.id))
