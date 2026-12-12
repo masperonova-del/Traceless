@@ -121,7 +121,7 @@ class GhostVault(context: Context) {
         val safeId = validateId(id) ?: return null
         val file = File(directory, "$safeId$FILE_EXTENSION")
         if (!file.isFile) return null
-        return runCatching { readEntry(file) }.getOrNull()
+        return readEntry(file)
     }
 
     /** Deletes only the selected vault record. */
