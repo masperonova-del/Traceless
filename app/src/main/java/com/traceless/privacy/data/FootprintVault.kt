@@ -126,7 +126,7 @@ class FootprintVault(context: Context) {
             encrypted = ciphertext
             input.readFully(ciphertext)
             val cipher = Cipher.getInstance(TRANSFORMATION)
-            cipher.init(Cipher.DECRYPT_MODE, getOrCreateKey(), GCMParameterSpec(TAG_BITS, iv))
+            cipher.init(Cipher.DECRYPT_MODE, getExistingKey(), GCMParameterSpec(TAG_BITS, iv))
             val decrypted = cipher.doFinal(ciphertext)
             plain = decrypted
             val data = DataInputStream(ByteArrayInputStream(decrypted))
@@ -144,6 +144,12 @@ class FootprintVault(context: Context) {
             encrypted?.fill(0)
             plain?.fill(0)
         }
+    }
+
+    private fun getExistingKey(): SecretKey {
+        val store = KeyStore.getInstance(KEYSTORE).apply { load(null) }
+        return store.getKey(KEY_ALIAS, null) as? SecretKey
+            ?: throw IOException("La clé du registre est indisponible. Les données ne peuvent pas être déchiffrées.")
     }
 
     private fun getOrCreateKey(): SecretKey {
