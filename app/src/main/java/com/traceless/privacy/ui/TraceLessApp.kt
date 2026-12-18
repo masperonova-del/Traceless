@@ -101,7 +101,8 @@ fun TraceLessApp() {
                         Triple("GHOST", Icons.Default.Lock, 3),
                         Triple("IDENTITY", Icons.Default.Fingerprint, 4),
                         Triple("FOOTPRINT", Icons.Default.Link, 5),
-                        Triple("Rapports", Icons.Default.Assessment, 6)
+                        Triple("ERASER", Icons.Default.DeleteOutline, 6),
+                        Triple("Rapports", Icons.Default.Assessment, 7)
                     )
                     entries.forEach { entry ->
                         NavigationBarItem(
@@ -134,6 +135,7 @@ fun TraceLessApp() {
                 3 -> GhostVaultScreen(Modifier.padding(padding))
                 4 -> IdentityScreen(Modifier.padding(padding))
                 5 -> FootprintScreen(Modifier.padding(padding))
+                6 -> EraserScreen(Modifier.padding(padding))
                 else -> ReportsScreen(Modifier.padding(padding), store, snapshot)
             }
         }

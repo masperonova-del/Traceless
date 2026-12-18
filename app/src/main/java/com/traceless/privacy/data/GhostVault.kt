@@ -121,7 +121,7 @@ class GhostVault(context: Context) {
         val safeId = validateId(id) ?: return null
         val file = File(directory, "$safeId$FILE_EXTENSION")
         if (!file.isFile) return null
-        return runCatching { readEntry(file) }.getOrNull()
+        return readEntry(file)
     }
 
     /** Deletes only the selected vault record. */
@@ -155,33 +155,37 @@ class GhostVault(context: Context) {
         require(validateId(id) != null) { "Identifiant invalide." }
 
         val bytes = file.readBytes()
-        val input = DataInputStream(ByteArrayInputStream(bytes))
-        require(input.readInt() == FILE_MAGIC) { "Format du coffre inconnu." }
-        require(input.readUnsignedByte() == FILE_VERSION) { "Version du coffre non prise en charge." }
-        val ivLength = input.readUnsignedByte()
-        require(ivLength == GCM_IV_BYTES) { "Vecteur d'initialisation invalide." }
-        val iv = ByteArray(ivLength)
-        input.readFully(iv)
-        val encryptedLength = input.readInt()
-        require(encryptedLength in MIN_ENCRYPTED_BYTES..MAX_ENCRYPTED_BYTES) {
-            "Taille chiffrée invalide."
-        }
-        require(encryptedLength == input.available()) { "Fichier du coffre tronqué ou mal formé." }
-        val encrypted = ByteArray(encryptedLength)
-        input.readFully(encrypted)
-
-        val cipher = Cipher.getInstance(TRANSFORMATION)
-        cipher.init(Cipher.DECRYPT_MODE, getExistingKey(), GCMParameterSpec(GCM_TAG_BITS, iv))
-        val plain = cipher.doFinal(encrypted)
+        var encrypted: ByteArray? = null
+        var plain: ByteArray? = null
         try {
-            val payload = DataInputStream(ByteArrayInputStream(plain))
+            val input = DataInputStream(ByteArrayInputStream(bytes))
+            require(input.readInt() == FILE_MAGIC) { "Format du coffre inconnu." }
+            require(input.readUnsignedByte() == FILE_VERSION) { "Version du coffre non prise en charge." }
+            val ivLength = input.readUnsignedByte()
+            require(ivLength == GCM_IV_BYTES) { "Vecteur d'initialisation invalide." }
+            val iv = ByteArray(ivLength)
+            input.readFully(iv)
+            val encryptedLength = input.readInt()
+            require(encryptedLength in MIN_ENCRYPTED_BYTES..MAX_ENCRYPTED_BYTES) {
+                "Taille chiffrée invalide."
+            }
+            require(encryptedLength == input.available()) { "Fichier du coffre tronqué ou mal formé." }
+            val ciphertext = ByteArray(encryptedLength)
+            encrypted = ciphertext
+            input.readFully(ciphertext)
+
+            val cipher = Cipher.getInstance(TRANSFORMATION)
+            cipher.init(Cipher.DECRYPT_MODE, getExistingKey(), GCMParameterSpec(GCM_TAG_BITS, iv))
+            val decrypted = cipher.doFinal(ciphertext)
+            plain = decrypted
+            val payload = DataInputStream(ByteArrayInputStream(decrypted))
             val label = payload.readUTF()
             val content = payload.readUTF()
             require(payload.available() == 0) { "Contenu du coffre invalide." }
             return Entry(id, label, content, file.lastModified())
         } finally {
-            plain.fill(0)
-            encrypted.fill(0)
+            plain?.fill(0)
+            encrypted?.fill(0)
             bytes.fill(0)
         }
     }
@@ -189,6 +193,9 @@ class GhostVault(context: Context) {
     private fun getOrCreateKey(): SecretKey {
         val keyStore = KeyStore.getInstance(ANDROID_KEYSTORE).apply { load(null) }
         (keyStore.getKey(KEY_ALIAS, null) as? SecretKey)?.let { return it }
+        if (directory.listFiles().orEmpty().any { it.isFile && it.name.endsWith(FILE_EXTENSION) }) {
+            throw IOException("Des données chiffrées existent mais leur clé est absente. Nouvelle clé refusée pour protéger les anciennes données.")
+        }
 
         val generator = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, ANDROID_KEYSTORE)
         generator.init(

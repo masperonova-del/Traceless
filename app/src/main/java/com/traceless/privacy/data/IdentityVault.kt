@@ -140,7 +140,7 @@ class IdentityVault(context: Context) {
             encrypted = ciphertext
             input.readFully(ciphertext)
             val cipher = Cipher.getInstance(TRANSFORMATION)
-            cipher.init(Cipher.DECRYPT_MODE, getOrCreateKey(), GCMParameterSpec(TAG_BITS, iv))
+            cipher.init(Cipher.DECRYPT_MODE, getExistingKey(), GCMParameterSpec(TAG_BITS, iv))
             val decrypted = cipher.doFinal(ciphertext)
             plain = decrypted
             val data = DataInputStream(ByteArrayInputStream(decrypted))
@@ -159,9 +159,18 @@ class IdentityVault(context: Context) {
         }
     }
 
+    private fun getExistingKey(): SecretKey {
+        val store = KeyStore.getInstance(KEYSTORE).apply { load(null) }
+        return store.getKey(KEY_ALIAS, null) as? SecretKey
+            ?: throw IOException("La clé de l’inventaire est indisponible. Les données ne peuvent pas être déchiffrées.")
+    }
+
     private fun getOrCreateKey(): SecretKey {
         val store = KeyStore.getInstance(KEYSTORE).apply { load(null) }
         (store.getKey(KEY_ALIAS, null) as? SecretKey)?.let { return it }
+        if (directory.listFiles().orEmpty().any { it.isFile && it.name.endsWith(EXT) }) {
+            throw IOException("Des fiches chiffrées existent mais leur clé est absente. Nouvelle clé refusée pour protéger les anciennes données.")
+        }
         val generator = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, KEYSTORE)
         generator.init(
             KeyGenParameterSpec.Builder(
